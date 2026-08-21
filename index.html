@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="체육 수업용 팀 짜기 · 한 명 뽑기">
+<meta name="theme-color" content="#12332C">
+<meta name="apple-mobile-web-app-title" content="팀 짜기">
+<title>팀 짜기</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+<style>
+:root{
+  --court:        #12332C;
+  --court-deep:   #0C231E;
+  --line:         rgba(255,255,255,.16);
+  --ink:          #F2F6F3;
+  --ink-dim:      #9DB3AA;
+  --whistle:      #FFD166;
+
+  /* 팀 조끼 색 (최대 6팀) */
+  --bib-1: #FF6B35;
+  --bib-2: #3DA9FC;
+  --bib-3: #FFD166;
+  --bib-4: #6EE7B7;
+  --bib-5: #C79BFF;
+  --bib-6: #FF7EB6;
+
+  --radius:       14px;
+  --gap:          clamp(16px, 3vw, 26px);
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; }
+
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #1A4239 0%, var(--court) 45%, var(--court-deep) 100%);
+  color:var(--ink);
+  font-family:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+              "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding:clamp(20px, 4vw, 48px);
+  display:flex;
+  justify-content:center;
+}
+
+.court{
+  width:min(1600px, 100%);
+  border:2px solid var(--line);
+  border-radius:var(--radius);
+  padding:clamp(20px, 3.5vw, 40px);
+  display:flex;
+  flex-direction:column;
+  gap:var(--gap);
+}
+
+/* ── 머리말 ───────────────────────────── */
+.topbar{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+}
+.eyebrow{
+  font-size:.8rem;
+  letter-spacing:.22em;
+  color:var(--ink-dim);
+  margin:0 0 6px;
+}
+h1{
+  font-size:clamp(2.1rem, 6vw, 3.4rem);
+  font-weight:900;
+  letter-spacing:-.03em;
+  margin:0;
+  line-height:1;
+}
+
+/* ── 카드 공통 ────────────────────────── */
+.card{
+  border:1.5px solid var(--line);
+  border-radius:var(--radius);
+  background:rgba(0,0,0,.16);
+  padding:clamp(18px, 2.6vw, 26px);
+}
+
+/* ── 명단 입력 ────────────────────────── */
+label, .field-label{
+  display:block;
+  font-size:.9rem;
+  color:var(--ink-dim);
+  margin-bottom:8px;
+}
+textarea{
+  width:100%;
+  min-height:170px;
+  resize:vertical;
+  background:rgba(0,0,0,.24);
+  border:1.5px solid var(--line);
+  border-radius:var(--radius);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:1.05rem;
+  line-height:1.7;
+  padding:16px 18px;
+}
+textarea::placeholder{ color:rgba(157,179,170,.55); }
+
+.card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+}
+.card-head label{ margin:0; }
+.card-head .actions{ display:flex; gap:8px; flex:none; }
+.group[hidden]{ display:none; }
+.note{
+  margin:10px 0 0;
+  font-size:.85rem;
+  line-height:1.6;
+  color:var(--ink-dim);
+}
+.note b{ color:var(--ink); font-weight:700; }
+
+/* ── 버튼 ─────────────────────────────── */
+.btn{
+  padding:18px 30px;
+  border-radius:var(--radius);
+  font-family:inherit;
+  font-size:1.1rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease, background .14s ease;
+}
+.btn:hover{ transform:translateY(-2px); box-shadow:0 10px 24px rgba(0,0,0,.3); }
+.btn:active{ transform:translateY(0); }
+.btn-primary{ border:none; background:var(--ink); color:var(--court-deep); }
+.btn-ghost{ border:1.5px solid var(--line); background:transparent; color:var(--ink); }
+.btn-ghost:hover{ background:rgba(255,255,255,.08); }
+.btn-small{ flex:none; padding:11px 18px; font-size:.9rem; font-weight:700; }
+
+textarea:focus-visible,
+button:focus-visible{
+  outline:3px solid var(--whistle);
+  outline-offset:3px;
+}
+
+/* ── 탭 ───────────────────────────────── */
+.tabs{
+  display:flex;
+  gap:6px;
+  padding:6px;
+  border:1.5px solid var(--line);
+  border-radius:var(--radius);
+  background:rgba(0,0,0,.24);
+  margin-bottom:14px;
+}
+.tab{
+  flex:1;
+  padding:15px 10px;
+  border:none;
+  border-radius:9px;
+  background:transparent;
+  color:var(--ink-dim);
+  font-family:inherit;
+  font-size:1.05rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  cursor:pointer;
+  transition:background .14s ease, color .14s ease;
+}
+.tab:hover{ background:rgba(255,255,255,.08); color:var(--ink); }
+.tab[aria-selected="true"]{ background:var(--ink); color:var(--court-deep); }
+.panel[hidden]{ display:none; }
+
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:14px 22px;
+  margin-bottom:22px;
+}
+.toolbar .btn{ margin-left:auto; }
+
+.picker{
+  display:flex;
+  gap:6px;
+  padding:6px;
+  border:1.5px solid var(--line);
+  border-radius:var(--radius);
+  background:rgba(0,0,0,.24);
+}
+.picker button{
+  min-width:52px;
+  padding:12px 0;
+  border:none;
+  border-radius:9px;
+  background:transparent;
+  color:var(--ink-dim);
+  font-family:"Anton", sans-serif;
+  font-size:1.15rem;
+  cursor:pointer;
+  transition:background .14s ease, color .14s ease;
+}
+.picker button:hover{ background:rgba(255,255,255,.08); color:var(--ink); }
+.picker button[aria-pressed="true"]{ background:var(--ink); color:var(--court-deep); }
+
+.picker--mode button{
+  min-width:0;
+  padding:12px 16px;
+  font-family:inherit;
+  font-size:.98rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+
+/* ── 결과 ─────────────────────────────── */
+.message{
+  padding:26px;
+  border:1.5px dashed var(--line);
+  border-radius:var(--radius);
+  color:var(--ink-dim);
+  text-align:center;
+  font-size:1rem;
+}
+
+.scoreline{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+.circle{
+  width:clamp(118px, 11vw, 190px);
+  height:clamp(118px, 11vw, 190px);
+  border:2px solid var(--line);
+  border-radius:50%;
+  display:grid;
+  place-content:center;
+  text-align:center;
+  background:var(--court-deep);
+}
+.circle strong{
+  font-family:"Anton", sans-serif;
+  font-weight:400;
+  font-size:clamp(2.1rem, 2.6vw, 3.8rem);
+  line-height:1;
+  letter-spacing:.02em;
+}
+.circle small{
+  display:block;
+  font-size:clamp(.68rem, .55vw, 1rem);
+  letter-spacing:.14em;
+  color:var(--ink-dim);
+  margin-top:8px;
+}
+.meta{
+  margin:0;
+  font-size:clamp(.85rem, .6vw + .4rem, 1.1rem);
+  color:var(--ink-dim);
+  text-align:center;
+}
+
+.teams{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap:16px;
+}
+
+.side{
+  min-width:0;
+  border:2px solid var(--c);
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:rgba(0,0,0,.24);
+}
+.side h2{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  margin:0;
+  padding:14px clamp(14px, 1.4vw, 22px);
+  background:var(--c);
+  color:var(--court-deep);
+  font-size:clamp(1.6rem, 1.5vw + .9rem, 3.2rem);
+  font-weight:900;
+  letter-spacing:-.03em;
+  line-height:1.1;
+}
+.side h2 .tag{
+  font-style:normal;
+  font-size:.55em;
+  font-weight:800;
+  padding:.18em .55em;
+  border-radius:999px;
+  background:rgba(0,0,0,.26);
+}
+.side h2 span{
+  margin-left:auto;
+  font-family:"Anton", sans-serif;
+  font-weight:400;
+  font-size:clamp(1.1rem, .8vw + .7rem, 2rem);
+  opacity:.72;
+}
+
+ol{
+  list-style:none;
+  margin:0;
+  padding:6px clamp(14px, 1.4vw, 22px) 14px;
+}
+li{
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  padding:clamp(10px, .7vw, 16px) 0;
+  border-bottom:1px solid rgba(255,255,255,.09);
+  font-size:clamp(1.4rem, 1.15vw + .95rem, 2.8rem);
+  font-weight:800;
+  letter-spacing:-.02em;
+  line-height:1.15;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  animation:deal .34s cubic-bezier(.2,.8,.3,1) backwards;
+  animation-delay:calc(var(--i) * 40ms);
+}
+li:last-child{ border-bottom:none; }
+li b{
+  flex:none;
+  font-family:"Anton", sans-serif;
+  font-weight:400;
+  font-size:clamp(.85rem, .5vw + .5rem, 1.3rem);
+  color:var(--c);
+  min-width:1.6em;
+}
+li .sex{
+  flex:none;
+  margin-left:auto;
+  font-style:normal;
+  font-size:.44em;
+  font-weight:700;
+  color:var(--ink-dim);
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  padding:.2em .6em;
+}
+
+/* ── 한 명 뽑기 결과 카드 ─────────────── */
+.draw{
+  border:1.5px solid var(--line);
+  border-top:4px solid var(--whistle);
+  border-radius:var(--radius);
+  background:rgba(0,0,0,.22);
+  padding:clamp(26px, 5vw, 46px) 24px;
+  text-align:center;
+}
+.draw-label{
+  margin:0;
+  font-size:clamp(.78rem, .6vw, 1.1rem);
+  letter-spacing:.22em;
+  color:var(--whistle);
+}
+.draw-name{
+  margin:18px 0 0;
+  font-size:clamp(3.2rem, 13vw, 11rem);
+  font-weight:900;
+  letter-spacing:-.045em;
+  line-height:1.02;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  animation:called .45s cubic-bezier(.2,.9,.3,1);
+}
+.tally{
+  display:inline-flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:baseline;
+  gap:4px 10px;
+  margin-top:26px;
+  padding:12px 24px;
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  font-size:clamp(1rem, .8vw + .6rem, 1.7rem);
+  font-weight:700;
+  color:var(--ink-dim);
+}
+.tally strong{
+  font-family:"Anton", sans-serif;
+  font-weight:400;
+  font-size:clamp(1.5rem, 1.3vw + .8rem, 2.6rem);
+  color:var(--ink);
+}
+.draw .hint{
+  margin:18px 0 0;
+  font-size:clamp(.9rem, .6vw + .4rem, 1.2rem);
+  color:var(--ink-dim);
+}
+
+/* ── 토스트 ───────────────────────────── */
+#toasts{
+  position:fixed;
+  top:18px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:50;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  pointer-events:none;
+  width:max-content;
+  max-width:min(92vw, 460px);
+}
+.toast{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:13px 20px;
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  background:var(--court-deep);
+  box-shadow:0 14px 34px rgba(0,0,0,.45);
+  font-size:1rem;
+  font-weight:700;
+  letter-spacing:-.01em;
+  animation:toast-in .28s cubic-bezier(.2,.9,.3,1);
+}
+.toast::before{
+  content:"";
+  width:9px; height:9px;
+  border-radius:50%;
+  background:var(--whistle);
+  flex:none;
+}
+.toast em{ font-style:normal; font-weight:500; color:var(--ink-dim); }
+.toast.leaving{ animation:toast-out .3s ease forwards; }
+
+@keyframes toast-in{ from{ opacity:0; transform:translateY(-14px); } to{ opacity:1; transform:none; } }
+@keyframes toast-out{ to{ opacity:0; transform:translateY(-10px); } }
+@keyframes called{
+  0%  { opacity:0; transform:scale(.86); }
+  60% { transform:scale(1.03); }
+  100%{ opacity:1; transform:scale(1); }
+}
+@keyframes deal{
+  from{ opacity:0; transform:translateY(10px); }
+  to  { opacity:1; transform:none; }
+}
+
+@media (max-width:640px){
+  body{ padding:14px; }
+  .court{ padding:18px 14px; border-radius:12px; }
+  .toolbar .btn{ margin-left:0; width:100%; }
+  .picker{ width:100%; }
+  .picker button{ flex:1; min-width:0; }
+  .picker--mode button{ padding:12px 6px; font-size:.9rem; }
+  .tab{ padding:13px 6px; font-size:.98rem; }
+  .teams{ gap:12px; }
+  .draw{ padding:28px 16px; }
+  .draw-name{ font-size:clamp(2.6rem, 15vw, 4.4rem); }
+  .tally{ padding:10px 16px; }
+  .toast{ font-size:.92rem; padding:11px 16px; }
+}
+
+/* 긴 이름이 상자를 넘지 않게 한다 */
+.card, .panel, .side, .draw, .message{ min-width:0; }
+.message, .toast, .tally{ word-break:keep-all; overflow-wrap:anywhere; }
+
+@media (prefers-reduced-motion:reduce){
+  *{ animation:none !important; transition:none !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<main class="court">
+
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">체육 수업</p>
+      <h1>팀 짜기</h1>
+    </div>
+    <button id="home" class="btn btn-ghost btn-small" type="button">처음으로</button>
+  </header>
+
+  <!-- 명단은 탭 바깥에 있고 두 탭이 같은 명단을 쓴다 -->
+  <section class="card">
+    <div class="card-head">
+      <label for="names">이름을 한 줄에 한 명씩 붙여넣으세요.</label>
+      <div class="actions">
+        <button id="import" class="btn btn-ghost btn-small" type="button">엑셀 불러오기</button>
+        <button id="clear" class="btn btn-ghost btn-small" type="button">명단 지우기</button>
+      </div>
+    </div>
+    <input id="file" type="file" accept=".xlsx,.xls,.csv,.txt" hidden>
+    <textarea id="names" placeholder="김서준 남&#10;이하윤 여&#10;박도윤 남&#10;최지우 여"></textarea>
+    <p class="note" id="save-note">
+      이름 뒤에 <b>남</b> 또는 <b>여</b>를 적으면 성별로 나눌 수 있습니다.
+      엑셀 명렬표는 <b>엑셀 불러오기</b>로 파일을 열거나, 번호·이름·성별 칸을 복사해 그대로 붙여넣어도 됩니다.
+      명단은 이 브라우저에 저장되어 새로고침해도 남습니다.
+    </p>
+  </section>
+
+  <section>
+    <div class="tabs" role="tablist" aria-label="기능 선택">
+      <button class="tab" id="tab-teams" type="button" role="tab"
+              aria-selected="true" aria-controls="panel-teams">팀 짜기</button>
+      <button class="tab" id="tab-draw" type="button" role="tab"
+              aria-selected="false" aria-controls="panel-draw" tabindex="-1">한 명 뽑기</button>
+    </div>
+
+    <div class="panel card" id="panel-teams" role="tabpanel" aria-labelledby="tab-teams">
+      <div class="toolbar">
+        <div class="group" id="group-count">
+          <p class="field-label" id="picker-label">팀 개수</p>
+          <div class="picker" id="picker" role="group" aria-labelledby="picker-label"></div>
+        </div>
+        <div class="group" id="group-male" hidden>
+          <p class="field-label" id="male-label">남 팀 수</p>
+          <div class="picker" id="male-picker" role="group" aria-labelledby="male-label"></div>
+        </div>
+        <div class="group" id="group-female" hidden>
+          <p class="field-label" id="female-label">여 팀 수</p>
+          <div class="picker" id="female-picker" role="group" aria-labelledby="female-label"></div>
+        </div>
+        <div class="group">
+          <p class="field-label" id="mode-label">나누는 방법</p>
+          <div class="picker picker--mode" id="mode" role="group" aria-labelledby="mode-label"></div>
+        </div>
+        <button id="run" class="btn btn-primary" type="button">팀 짜기</button>
+      </div>
+      <div id="team-result" aria-live="polite">
+        <p class="message">이름을 붙여넣고 팀 짜기를 누르세요.</p>
+      </div>
+    </div>
+
+    <div class="panel card" id="panel-draw" role="tabpanel" aria-labelledby="tab-draw" hidden>
+      <div class="toolbar">
+        <p class="field-label" style="margin:0">이미 뽑힌 사람은 다시 나오지 않습니다.</p>
+        <button id="draw" class="btn btn-primary" type="button">한 명 뽑기</button>
+      </div>
+      <div id="draw-result" aria-live="polite">
+        <p class="message">한 명 뽑기를 누르세요.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const MIN_TEAMS = 2;
+const MAX_TEAMS = 6;
+let teamCount = 2;
+
+/* 나누는 방법 */
+const MODES = [
+  { id:"any",   label:"성별 무시" },
+  { id:"mixed", label:"남녀 고루" },
+  { id:"same",  label:"동성끼리" }
+];
+let mode = "any";
+
+/* 동성끼리일 때 각각 몇 팀으로 만들지 */
+let maleTeams = 2;
+let femaleTeams = 2;
+
+/* 이미 뽑힌 사람 (이름 기준) */
+const drawn = new Set();
+
+/* ── 명단 저장: 이 브라우저에 남겨 새로고침해도 유지한다 ── */
+const STORAGE_KEY = "pe-team-split.names";
+const namesInput = document.getElementById("names");
+const saveNote = document.getElementById("save-note");
+
+const canSave = (() => {
+  try{
+    localStorage.setItem("__probe", "1");
+    localStorage.removeItem("__probe");
+    return true;
+  }catch(e){
+    return false;
+  }
+})();
+
+if(canSave){
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if(saved) namesInput.value = saved;
+
+  namesInput.addEventListener("input", () => {
+    try{ localStorage.setItem(STORAGE_KEY, namesInput.value); }catch(e){}
+  });
+}else{
+  saveNote.textContent = "이 브라우저에서는 명단이 저장되지 않습니다. 파일을 내려받아 열면 저장됩니다.";
+}
+
+/* ── 탭 전환 ── */
+const TABS = [
+  { tab:"tab-teams", panel:"panel-teams" },
+  { tab:"tab-draw",  panel:"panel-draw"  }
+];
+
+function selectTab(id){
+  TABS.forEach(({ tab, panel }) => {
+    const on = tab === id;
+    const tabEl = document.getElementById(tab);
+    tabEl.setAttribute("aria-selected", String(on));
+    tabEl.tabIndex = on ? 0 : -1;
+    document.getElementById(panel).hidden = !on;
+  });
+}
+
+TABS.forEach(({ tab }, i) => {
+  const el = document.getElementById(tab);
+  el.addEventListener("click", () => selectTab(tab));
+  el.addEventListener("keydown", e => {
+    if(e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    selectTab(next.tab);
+    document.getElementById(next.tab).focus();
+  });
+});
+
+/* ── 팀 개수 · 나누는 방법 버튼 ── */
+const picker       = document.getElementById("picker");
+const malePicker   = document.getElementById("male-picker");
+const femalePicker = document.getElementById("female-picker");
+const modePicker   = document.getElementById("mode");
+
+function renderNumberPicker(el, min, max, value, onPick, unit){
+  el.innerHTML = "";
+  for(let n = min; n <= max; n++){
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = n;
+    btn.setAttribute("aria-pressed", String(n === value));
+    btn.setAttribute("aria-label", n + unit);
+    btn.addEventListener("click", () => onPick(n));
+    el.appendChild(btn);
+  }
+}
+
+function renderPickers(){
+  renderNumberPicker(picker, MIN_TEAMS, MAX_TEAMS, teamCount,
+    n => { teamCount = n; renderPickers(); }, "팀");
+  renderNumberPicker(malePicker, 0, MAX_TEAMS, maleTeams,
+    n => { maleTeams = n; renderPickers(); }, "팀");
+  renderNumberPicker(femalePicker, 0, MAX_TEAMS, femaleTeams,
+    n => { femaleTeams = n; renderPickers(); }, "팀");
+
+  const sameMode = mode === "same";
+  document.getElementById("group-count").hidden  = sameMode;
+  document.getElementById("group-male").hidden   = !sameMode;
+  document.getElementById("group-female").hidden = !sameMode;
+}
+
+function renderModePicker(){
+  modePicker.innerHTML = "";
+  MODES.forEach(m => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = m.label;
+    btn.setAttribute("aria-pressed", String(m.id === mode));
+    btn.addEventListener("click", () => {
+      mode = m.id;
+      renderModePicker();
+      renderPickers();
+    });
+    modePicker.appendChild(btn);
+  });
+}
+
+renderPickers();
+renderModePicker();
+
+/* ── 토스트 ── */
+const toasts = document.getElementById("toasts");
+
+function toast(text, note = ""){
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<span></span>${ note ? `<em></em>` : "" }`;
+  el.querySelector("span").textContent = text;
+  if(note) el.querySelector("em").textContent = note;
+
+  toasts.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("leaving");
+    setTimeout(() => el.remove(), 320);
+  }, 2200);
+}
+
+/* ── 명단 읽기 ──
+   한 줄에 한 명. 번호·이름·성별처럼 칸이 여러 개여도 읽는다.
+   숫자만 있는 칸(번호)은 버리고, 남/여 표시를 찾아 성별로 삼는다. */
+const MALE_MARKS   = ["남", "남자", "남학생", "m", "b"];
+const FEMALE_MARKS = ["여", "여자", "여학생", "f", "g"];
+
+function isHeaderLine(line){
+  return /(이름|성명)/.test(line) && /(번호|성별|학번|반)/.test(line);
+}
+
+function parseEntries(raw){
+  return raw.split("\n").map(line => {
+    const cleaned = line.replace(/[()[\]（）]/g, " ").trim();
+    if(!cleaned || isHeaderLine(cleaned)) return null;
+
+    const parts = cleaned.split(/[\s,;|/·]+/).filter(Boolean);
+    let sex = null;
+    const rest = [];
+
+    for(const part of parts){
+      const low = part.toLowerCase();
+      if(!sex && MALE_MARKS.includes(low))   { sex = "남"; continue; }
+      if(!sex && FEMALE_MARKS.includes(low)) { sex = "여"; continue; }
+      if(parts.length > 1 && /^\d+$/.test(part)) continue;   // 번호 칸은 버린다
+      rest.push(part);
+    }
+
+    const name = rest.join(" ");
+    return name ? { name, sex } : null;
+  }).filter(Boolean);
+}
+
+function currentEntries(){
+  return parseEntries(namesInput.value);
+}
+
+/* ── 무작위 섞기 (Fisher–Yates) ── */
+function shuffle(list){
+  const a = list.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ── 성별 무시: 고른 개수만큼 고르게 가르기 ──
+   기본 인원은 몫, 남는 인원은 한 명씩 더 배정한다. */
+function splitEven(list, count){
+  if(count < 1) return [];
+  const shuffled = shuffle(list);
+  const base = Math.floor(shuffled.length / count);
+  const extra = shuffled.length % count;
+
+  const sizes = new Array(count).fill(base);
+  const order = shuffle([...sizes.keys()]);
+  for(let i = 0; i < extra; i++) sizes[order[i]] += 1;
+
+  const groups = [];
+  let cursor = 0;
+  for(const size of sizes){
+    groups.push(shuffled.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  return groups;
+}
+
+/* ── 남녀 고루: 남학생을 한 명씩 돌려 담고, 이어서 여학생을 담는다 ──
+   그래야 팀마다 남녀 수가 한 명 차이 안으로 맞는다. */
+function splitMixed(entries, count){
+  const male    = shuffle(entries.filter(e => e.sex === "남"));
+  const female  = shuffle(entries.filter(e => e.sex === "여"));
+  const unknown = shuffle(entries.filter(e => !e.sex));
+
+  const teams = Array.from({ length: count }, () => []);
+  const start = Math.floor(Math.random() * count);
+
+  [...male, ...female, ...unknown].forEach((entry, i) => {
+    teams[(start + i) % count].push(entry);
+  });
+
+  return teams;
+}
+
+/* ── 동성끼리: 남 팀 수와 여 팀 수를 따로 받아 각각 고르게 가른다 ── */
+function splitBySex(entries, nMale, nFemale){
+  const male   = entries.filter(e => e.sex === "남");
+  const female = entries.filter(e => e.sex === "여");
+
+  const teams = [];
+  splitEven(male, nMale).forEach((members, i) => {
+    teams.push({ members, tag:"남", no: i + 1 });
+  });
+  splitEven(female, nFemale).forEach((members, i) => {
+    teams.push({ members, tag:"여", no: i + 1 });
+  });
+  return teams;
+}
+
+/* ── 화면에 그리기 ── */
+const teamResult = document.getElementById("team-result");
+const drawResult = document.getElementById("draw-result");
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+function renderMessage(target, text){
+  target.innerHTML = `<p class="message">${escapeHtml(text)}</p>`;
+}
+
+function renderTeam(index, team){
+  const rows = team.members.map((entry, i) => `
+    <li style="--i:${i}">
+      <b>${i + 1}</b>${escapeHtml(entry.name)}
+      ${ entry.sex ? `<i class="sex">${entry.sex}</i>` : "" }
+    </li>`).join("");
+
+  return `
+    <div class="side" style="--c:var(--bib-${(index % 6) + 1})">
+      <h2>
+        ${ team.tag ? `<i class="tag">${team.tag}</i>` : "" }${team.no || index + 1}팀
+        <span>${team.members.length}명</span>
+      </h2>
+      <ol>${rows}</ol>
+    </div>`;
+}
+
+function renderTeams(teams, entries){
+  const total  = teams.reduce((sum, t) => sum + t.members.length, 0);
+  const spread = teams.map(t => t.members.length).join(" · ");
+
+  const male    = entries.filter(e => e.sex === "남").length;
+  const female  = entries.filter(e => e.sex === "여").length;
+  const unknown = entries.filter(e => !e.sex).length;
+
+  const meta = (male || female)
+    ? `남 ${male}명 · 여 ${female}명` + (unknown ? ` · 표시 없음 ${unknown}명` : "")
+    : "";
+
+  teamResult.innerHTML = `
+    <div class="scoreline">
+      <div class="circle">
+        <strong>${total}</strong>
+        <small>${teams.length}팀 · ${spread}</small>
+      </div>
+      ${ meta ? `<p class="meta">${meta}</p>` : "" }
+    </div>
+    <div class="teams">
+      ${teams.map((t, i) => renderTeam(i, t)).join("")}
+    </div>`;
+}
+
+/* 뽑기 결과 카드. name이 없으면 다 뽑힌 상태 */
+function renderDraw(name, remaining, drawnCount){
+  drawResult.innerHTML = `
+    <div class="draw">
+      ${ name
+          ? `<p class="draw-label">뽑힌 사람</p>
+             <p class="draw-name">${escapeHtml(name)}</p>`
+          : `<p class="draw-label">모두 뽑혔습니다</p>
+             <p class="draw-name">끝</p>` }
+      <p class="tally">
+        남은 사람 <strong>${remaining}</strong>명
+        <span>· 뽑힌 사람 ${drawnCount}명</span>
+      </p>
+      ${ name ? "" : `<p class="hint">오른쪽 위 처음으로를 누르면 다시 뽑을 수 있습니다.</p>` }
+    </div>`;
+}
+
+/* ── 팀 짜기 ── */
+document.getElementById("run").addEventListener("click", () => {
+  const entries = currentEntries();
+
+  if(mode === "same"){
+    const male    = entries.filter(e => e.sex === "남");
+    const female  = entries.filter(e => e.sex === "여");
+    const missing = entries.filter(e => !e.sex).length;
+
+    if(missing > 0){
+      renderMessage(teamResult,
+        `동성끼리 나누려면 모든 이름에 남/여 표시가 필요합니다. 표시 없는 학생이 ${missing}명 있습니다.`);
+      return;
+    }
+    if(maleTeams + femaleTeams < 1){
+      renderMessage(teamResult, "남 팀 수와 여 팀 수 중 적어도 하나는 1 이상이어야 합니다.");
+      return;
+    }
+    if(maleTeams > male.length){
+      renderMessage(teamResult, `남학생이 ${male.length}명이라 ${maleTeams}팀을 만들 수 없습니다.`);
+      return;
+    }
+    if(femaleTeams > female.length){
+      renderMessage(teamResult, `여학생이 ${female.length}명이라 ${femaleTeams}팀을 만들 수 없습니다.`);
+      return;
+    }
+
+    renderTeams(splitBySex(entries, maleTeams, femaleTeams), entries);
+
+    if(maleTeams === 0 && male.length > 0)     toast(`남학생 ${male.length}명은 빠졌습니다`, "남 팀 수가 0입니다");
+    if(femaleTeams === 0 && female.length > 0) toast(`여학생 ${female.length}명은 빠졌습니다`, "여 팀 수가 0입니다");
+    return;
+  }
+
+  if(entries.length < teamCount){
+    renderMessage(teamResult, `${teamCount}팀으로 나누려면 이름이 ${teamCount}명 이상 필요합니다.`);
+    return;
+  }
+
+  const groups = mode === "mixed"
+    ? splitMixed(entries, teamCount)
+    : splitEven(entries, teamCount);
+
+  renderTeams(groups.map(members => ({ members, tag: null })), entries);
+});
+
+/* ── 한 명 뽑기: 아직 안 뽑힌 사람 중에서만 고른다 ── */
+document.getElementById("draw").addEventListener("click", () => {
+  const entries = currentEntries();
+
+  if(entries.length === 0){
+    renderMessage(drawResult, "이름을 먼저 붙여넣으세요.");
+    return;
+  }
+
+  const pool = entries.filter(e => !drawn.has(e.name));
+
+  if(pool.length === 0){
+    renderDraw(null, 0, drawn.size);
+    toast("모두 뽑혔습니다");
+    return;
+  }
+
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  drawn.add(picked.name);
+  renderDraw(picked.name, pool.length - 1, drawn.size);
+  toast(picked.name, `남은 사람 ${pool.length - 1}명`);
+});
+
+/* ── 엑셀 명렬표 불러오기 ──
+   xlsx·xls·csv를 읽어 이름 칸과 성별 칸을 찾아 명단 형식으로 옮긴다. */
+const fileInput = document.getElementById("file");
+
+document.getElementById("import").addEventListener("click", () => fileInput.click());
+
+function isSexCell(v){
+  const s = String(v).trim().toLowerCase();
+  return MALE_MARKS.includes(s) || FEMALE_MARKS.includes(s);
+}
+function sexOf(v){
+  const s = String(v).trim().toLowerCase();
+  return MALE_MARKS.includes(s) ? "남" : FEMALE_MARKS.includes(s) ? "여" : null;
+}
+
+/* 표에서 이름 칸과 성별 칸을 골라 "이름 성별" 줄로 만든다 */
+function rowsToLines(rows){
+  const table = rows
+    .map(r => r.map(c => (c === null || c === undefined) ? "" : String(c).trim()))
+    .filter(r => r.some(c => c !== ""));
+  if(!table.length) return [];
+
+  const width = Math.max(...table.map(r => r.length));
+  const column = i => table.map(r => r[i] || "");
+
+  // 머리글 줄에서 칸 이름을 먼저 찾는다
+  let nameCol = -1, sexCol = -1, headerRows = 0;
+  const head = table[0];
+  if(head.some(c => /(이름|성명|성별|번호)/.test(c))){
+    head.forEach((c, i) => {
+      if(/(이름|성명)/.test(c)) nameCol = i;
+      if(/성별/.test(c)) sexCol = i;
+    });
+    if(nameCol >= 0) headerRows = 1;
+  }
+
+  const body = table.slice(headerRows);
+
+  // 머리글이 없으면 칸 내용으로 짐작한다
+  if(sexCol < 0){
+    for(let i = 0; i < width; i++){
+      const cells = body.map(r => r[i] || "").filter(Boolean);
+      if(cells.length && cells.every(isSexCell)){ sexCol = i; break; }
+    }
+  }
+  if(nameCol < 0){
+    for(let i = 0; i < width; i++){
+      if(i === sexCol) continue;
+      const cells = body.map(r => r[i] || "").filter(Boolean);
+      const looksName = cells.length && cells.every(c => !/^\d+$/.test(c) && c.length <= 12);
+      if(looksName){ nameCol = i; break; }
+    }
+  }
+  if(nameCol < 0) return [];
+
+  return body.map(r => {
+    const name = (r[nameCol] || "").trim();
+    if(!name) return "";
+    const sex = sexCol >= 0 ? sexOf(r[sexCol]) : null;
+    return sex ? `${name} ${sex}` : name;
+  }).filter(Boolean);
+}
+
+/* CSV는 엑셀에서 저장하면 한글이 깨질 수 있어 두 가지 인코딩을 시도한다 */
+function decodeText(buffer){
+  const utf8 = new TextDecoder("utf-8").decode(buffer);
+  if(!utf8.includes("\uFFFD")) return utf8;
+  try{ return new TextDecoder("euc-kr").decode(buffer); }
+  catch(e){ return utf8; }
+}
+
+function csvToRows(text){
+  return text.split(/\r?\n/).map(line => line.split(/\t|,/).map(c => c.replace(/^"|"$/g, "")));
+}
+
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files && fileInput.files[0];
+  if(!file) return;
+  fileInput.value = "";
+
+  try{
+    const buffer = await file.arrayBuffer();
+    const isSheet = /\.(xlsx|xls)$/i.test(file.name);
+
+    if(isSheet && typeof XLSX === "undefined"){
+      toast("엑셀 파일을 열 수 없습니다", "인터넷 연결이 필요합니다");
+      return;
+    }
+
+    let rows;
+    if(isSheet){
+      const book  = XLSX.read(buffer, { type:"array" });
+      const sheet = book.Sheets[book.SheetNames[0]];
+      rows = XLSX.utils.sheet_to_json(sheet, { header:1, blankrows:false });
+    }else{
+      rows = csvToRows(decodeText(buffer));
+    }
+
+    const lines = rowsToLines(rows);
+    if(!lines.length){
+      toast("이름 칸을 찾지 못했습니다", "이름 열이 있는지 확인해 주세요");
+      return;
+    }
+
+    namesInput.value = lines.join("\n");
+    try{ localStorage.setItem(STORAGE_KEY, namesInput.value); }catch(e){}
+
+    const loaded = parseEntries(namesInput.value);
+    const withSex = loaded.filter(e => e.sex).length;
+    toast(`${loaded.length}명을 불러왔습니다`, withSex ? `성별 표시 ${withSex}명` : "성별 표시 없음");
+  }catch(err){
+    toast("파일을 읽지 못했습니다", "csv로 저장해 다시 시도해 보세요");
+  }
+});
+
+/* ── 처음으로: 뽑은 기록만 지운다. 명단은 그대로 둔다 ── */
+document.getElementById("home").addEventListener("click", () => {
+  drawn.clear();
+  renderMessage(teamResult, "이름을 붙여넣고 팀 짜기를 누르세요.");
+  renderMessage(drawResult, "한 명 뽑기를 누르세요.");
+  selectTab("tab-teams");
+});
+
+/* ── 명단 지우기: 저장해둔 명단까지 비운다 ── */
+document.getElementById("clear").addEventListener("click", () => {
+  if(namesInput.value.trim() && !confirm("저장된 명단을 모두 지울까요?")) return;
+
+  namesInput.value = "";
+  try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+
+  drawn.clear();
+  renderMessage(teamResult, "이름을 붙여넣고 팀 짜기를 누르세요.");
+  renderMessage(drawResult, "한 명 뽑기를 누르세요.");
+  namesInput.focus();
+  toast("명단을 지웠습니다");
+});
+</script>
+
+</body>
+</html>
